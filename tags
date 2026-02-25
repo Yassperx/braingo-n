@@ -1,0 +1,39 @@
+!_TAG_FILE_FORMAT	2	/extended format; --format=1 will not append ;" to lines/
+!_TAG_FILE_SORTED	1	/0=unsorted, 1=sorted, 2=foldcase/
+!_TAG_OUTPUT_EXCMD	mixed	/number, pattern, mixed, or combineV2/
+!_TAG_OUTPUT_FILESEP	slash	/slash or backslash/
+!_TAG_OUTPUT_MODE	u-ctags	/u-ctags or e-ctags/
+!_TAG_PATTERN_LENGTH_LIMIT	96	/0 for no limit/
+!_TAG_PROC_CWD	/home/vicis/playground/v6/	//
+!_TAG_PROGRAM_AUTHOR	Universal Ctags Team	//
+!_TAG_PROGRAM_NAME	Universal Ctags	/Derived from Exuberant Ctags/
+!_TAG_PROGRAM_URL	https://ctags.io/	/official site/
+!_TAG_PROGRAM_VERSION	5.9.0	//
+DEBUG	compiler.c	/^bool DEBUG = 1;$/;"	v	typeref:typename:bool
+FreeProgram	compiler.c	/^void FreeProgram(Program *p) {$/;"	f	typeref:typename:void
+INST_CHAR	compiler.c	/^  INST_CHAR, INST_MACRO$/;"	e	enum:InstructionKind	file:
+INST_MACRO	compiler.c	/^  INST_CHAR, INST_MACRO$/;"	e	enum:InstructionKind	file:
+Instruction	compiler.c	/^typedef struct Instruction {$/;"	s	file:
+Instruction	compiler.c	/^} Instruction;$/;"	t	typeref:struct:Instruction	file:
+InstructionKind	compiler.c	/^typedef enum InstructionKind {$/;"	g	file:
+InstructionKind	compiler.c	/^} InstructionKind;$/;"	t	typeref:enum:InstructionKind	file:
+ParseCode	compiler.c	/^void ParseCode(Program *p, char *code){$/;"	f	typeref:typename:void
+ParseFile	compiler.c	/^void ParseFile(char *filename, char** buffer) {$/;"	f	typeref:typename:void
+Program	compiler.c	/^typedef struct Program {$/;"	s	file:
+Program	compiler.c	/^} Program;$/;"	t	typeref:struct:Program	file:
+State	compiler.c	/^typedef struct State {$/;"	s	file:
+State	compiler.c	/^} State;$/;"	t	typeref:struct:State	file:
+__anon8a0484b1010a	compiler.c	/^  union {$/;"	u	struct:Instruction	file:
+as	compiler.c	/^  } as;  $/;"	m	struct:Instruction	typeref:union:Instruction::__anon8a0484b1010a	file:
+b	compiler.c	/^  char b[USHRT_MAX];$/;"	m	struct:State	typeref:typename:char[]	file:
+compiler	Makefile	/^compiler: compiler.c$/;"	t
+i_count	compiler.c	/^  size_t i_count;$/;"	m	struct:Program	typeref:typename:size_t	file:
+instruction	compiler.c	/^    char instruction;$/;"	m	union:Instruction::__anon8a0484b1010a	typeref:typename:char	file:
+instruction	compiler.c	/^  Instruction *instruction;$/;"	m	struct:Program	typeref:typename:Instruction *	file:
+kind	compiler.c	/^  InstructionKind kind;$/;"	m	struct:Instruction	typeref:typename:InstructionKind	file:
+m_count	compiler.c	/^  size_t m_count;$/;"	m	struct:Program	typeref:typename:size_t	file:
+macro	compiler.c	/^    char *macro;$/;"	m	union:Instruction::__anon8a0484b1010a	typeref:typename:char *	file:
+macro	compiler.c	/^  struct Program *macro;$/;"	m	struct:Program	typeref:struct:Program *	file:
+main	compiler.c	/^int main(int argc, char **argv) {$/;"	f	typeref:typename:int
+name	compiler.c	/^  char *name;$/;"	m	struct:Program	typeref:typename:char *	file:
+p	compiler.c	/^  unsigned short p;$/;"	m	struct:State	typeref:typename:unsigned short	file:

@@ -1,0 +1,14 @@
+The v6 programming language
+
+Keywords
+
+> : move the pointer to the left
+< : mvoe the pointer to the right
+. : print the current byte as char
+[ : if the current byte is zero jump it forward to the command after the matching ] command
+] : if the current byte is not zero jump it back to the command after the matching [ command
+@name(program) : encapsulates the code under program in macro name
+!name : pastes the code of the macro name
+#/path/file.bg : imports macros of the file /path/file.bg
+
+
