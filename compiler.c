@@ -10,35 +10,44 @@
 #define MAXSIZE 100000
 #define STACK_SIZE 100000
 
+int C = true;
+FILE *COUT;
+
 typedef struct State {
   unsigned p;
   long long b[MAXSIZE];
 } State;
 
 void StateRight(State *s){
+  fprintf(COUT, "R ");
   s->p++;
   s->p %= MAXSIZE;
 }
 
 void StateLeft(State *s){
+  fprintf(COUT, "L ");
   s->p--;
   s->p += MAXSIZE;
   s->p %= MAXSIZE;
 }
 
 void StateInc(State *s){
+  fprintf(COUT, "I ");
   s->b[s->p]++;
 }
 
 void StateDec(State *s){
+  fprintf(COUT, "D ");
   s->b[s->p]--;
 }
 
 void StateRead(State *s){
+  fprintf(COUT, "T ");
   s->b[s->p] = getchar();
 }
 
 void StateOut(State *s){
+  fprintf(COUT, "O ");
   unsigned char c = (unsigned char)(s->b[s->p] % 256);
   putchar(c);
 }
@@ -60,6 +69,7 @@ typedef struct Instruction {
 } Instruction;
 
 typedef struct Program {
+  struct Program *parent;
   char *name;
   Instruction *instruction;
   struct Program *macro;
@@ -98,13 +108,12 @@ void ParseCode(Program *p, char *code) {
         }
         size_t t = 1, j = r + 1;
         while (t != 0 && code[j] != '\0') {
-          j++;
-          if (code[j] == '\0') break;
           t -= (code[j] == ')');
           t += (code[j] == '(');
+          if (t != 0) j++;
         }
-        if (code[t] == '\0') { printf("Expected body end at %zu\n", r); exit(1); }
-        i = j + 1;
+        if (code[j] == '\0') { printf("Expected body end at %zu\n", r); exit(1); }
+        i = j;
         p->m_count++;
         break;
       }
@@ -115,7 +124,7 @@ void ParseCode(Program *p, char *code) {
         }
         r++;
         while (isalnum(code[r])) r++;
-        i = r;
+        i = r - 1;
         p->i_count++;
         break;
       }
@@ -133,14 +142,15 @@ void ParseCode(Program *p, char *code) {
       default: {break;}
     }
   }
-  p->instruction = malloc(sizeof(Instruction) * p->i_count);
+  p->instruction = malloc(sizeof(Instruction) * (p->i_count + 1));
   if (!p->instruction) exit(1);
-  p->macro = malloc(sizeof(Program) * p->m_count);
+  p->macro = malloc(sizeof(Program) * (p->m_count + 1));
   if (!p->macro) exit(1);
   size_t pm = 0, pi = 0;
   for (int i = 0; code[i] != '\0'; i++) {
     switch (code[i]) {
       case '@': {
+        p->macro[pm] = (Program){0};
         size_t l = i + 1, r = i + 1;
         if (!isalpha(code[r])) { 
           printf("Unknown Token %c at %zu\n", code[r], r); exit(1);
@@ -159,12 +169,11 @@ void ParseCode(Program *p, char *code) {
         r++;
         size_t t = 1, j = r;
         while (t != 0 && code[j] != '\0') {
-          j++;
-          if (code[j] == '\0') break;
           t -= (code[j] == ')');
           t += (code[j] == '(');
+          if (t != 0) j++;
         }
-        if (code[t] == '\0') { 
+        if (code[j] == '\0') { 
           printf("Expected body end at %zu\n", r); exit(1);
         }
         char *ncode = malloc(sizeof(char) * (j - r + 1));
@@ -174,58 +183,67 @@ void ParseCode(Program *p, char *code) {
         }
         ncode[j - r] = '\0';
         bool found = false;
-        for (size_t pmm = 0; pmm < pm; pmm++) {
-          if (strcmp(p->macro[pmm].name, p->macro[pm].name) == 0) {
-            found = true;
-            break;
+        Program *cur = p;
+        while (cur != NULL) {
+          size_t limit = (cur == p) ? pm : cur->m_count;
+          for (size_t pmm = 0; pmm < limit; pmm++) {
+            if (strcmp(cur->macro[pmm].name, p->macro[pm].name) == 0) {
+              found = true; break;
+            }
           }
+          if (found) break;
+          cur = cur->parent;
         }
         if (found) {printf("Macro already %s existing\n", p->macro[pm].name); exit(1);}
+        p->macro[pm].parent = p;
         ParseCode(&p->macro[pm], ncode);
-        i = j + 1;
+        i = j;
         pm++;
         free(ncode);
         break;
       }
       case '!': {
+        p->instruction[pi] = (Instruction){0};
         size_t l = i + 1, r = i + 1;
         if (!isalpha(code[r])) { 
           printf("Unknown Token %c at %zu\n", code[r], r); exit(1);
         }
         r++;
         while (isalnum(code[r])) r++;
-
-        i = r;
+        i = r - 1;
         p->instruction[pi].as.macro = malloc(sizeof(char) * (r - l + 1));
         if (!p->instruction[pi].as.macro) exit(1);
-
         for (size_t k = l; k < r; k++) {
           p->instruction[pi].as.macro[k - l] = code[k];
         }
         p->instruction[pi].kind = INST_MACRO;
         p->instruction[pi].as.macro[r - l] = '\0';
-
         bool found = false;
-        for (size_t pmm = 0; pmm < pm; pmm++) {
-          if (strcmp(p->macro[pmm].name, p->instruction[pi].as.macro) == 0) {
-            found = true;
-            break;
+        Program *cur = p;
+        while (cur != NULL) {
+          size_t limit = (cur == p) ? pm : cur->m_count;
+          for (size_t pmm = 0; pmm < limit; pmm++) {
+            if (strcmp(cur->macro[pmm].name, p->instruction[pi].as.macro) == 0) {
+              found = true; break;
+            }
           }
+          if (found) break;
+          cur = cur->parent;
         }
         if (!found) { 
-          printf("Unknown macro at char %d\n", i); exit(1);
+          printf("Unknown macro %s at char %d\n", p->instruction[pi].as.macro, i); exit(1);
         }
         pi++;
         break;
       }
-      case '>': {p->instruction[pi].kind = INST_CHAR; p->instruction[pi++].as.instruction = code[i];break;}
-      case '<': {p->instruction[pi].kind = INST_CHAR; p->instruction[pi++].as.instruction = code[i];break;}
-      case '-': {p->instruction[pi].kind = INST_CHAR; p->instruction[pi++].as.instruction = code[i];break;}
-      case '+': {p->instruction[pi].kind = INST_CHAR; p->instruction[pi++].as.instruction = code[i];break;}
-      case '[': {p->instruction[pi].kind = INST_CHAR; p->instruction[pi++].as.instruction = code[i];break;}
-      case ']': {p->instruction[pi].kind = INST_CHAR; p->instruction[pi++].as.instruction = code[i];break;}
-      case '.': {p->instruction[pi].kind = INST_CHAR; p->instruction[pi++].as.instruction = code[i];break;}
-      case ',': {p->instruction[pi].kind = INST_CHAR; p->instruction[pi++].as.instruction = code[i];break;}
+      case '>': {p->instruction[pi] =(Instruction){0}; p->instruction[pi].kind = INST_CHAR; p->instruction[pi++].as.instruction = code[i];break;}
+      case '<': {p->instruction[pi] =(Instruction){0}; p->instruction[pi].kind = INST_CHAR; p->instruction[pi++].as.instruction = code[i];break;}
+      case '-': {p->instruction[pi] =(Instruction){0}; p->instruction[pi].kind = INST_CHAR; p->instruction[pi++].as.instruction = code[i];break;}
+      case '+': {p->instruction[pi] =(Instruction){0}; p->instruction[pi].kind = INST_CHAR; p->instruction[pi++].as.instruction = code[i];break;}
+      case '[': {p->instruction[pi] =(Instruction){0}; p->instruction[pi].kind = INST_CHAR; p->instruction[pi++].as.instruction = code[i];break;}
+      case ']': {p->instruction[pi] =(Instruction){0}; p->instruction[pi].kind = INST_CHAR; p->instruction[pi++].as.instruction = code[i];break;}
+      case '.': {p->instruction[pi] =(Instruction){0}; p->instruction[pi].kind = INST_CHAR; p->instruction[pi++].as.instruction = code[i];break;}
+      case ',': {p->instruction[pi] =(Instruction){0}; p->instruction[pi].kind = INST_CHAR; p->instruction[pi++].as.instruction = code[i];break;}
       case ' ': {break;}
       case '\n': {break;}
       case '\t': {break;}
@@ -234,10 +252,27 @@ void ParseCode(Program *p, char *code) {
   }
 }
 
+void CompileProgram(Program *p, State *s);
+
+static void ExecuteMacro(Program *p, State *s, const char *name) {
+  Program *cur = p;
+  while (cur != NULL) {
+    for (size_t m = 0; m < cur->m_count; m++) {  // cur->m_count, not p->m_count
+      if (strcmp(cur->macro[m].name, name) == 0) {
+        CompileProgram(&cur->macro[m], s);
+        return;
+      }
+    }
+    cur = cur->parent;
+  }
+  printf("Runtime error: macro '%s' not found\n", name);
+  exit(1);
+}
+
 void CompileProgram(Program *p, State *s){
   unsigned sp = 0;
   unsigned stack[STACK_SIZE];
-  for (unsigned index=0; index<p->i_count; index++){
+  for (unsigned index = 0; index < p->i_count; index++){
     if (p->instruction[index].kind == INST_CHAR){
       switch(p->instruction[index].as.instruction){
         case '<': {StateLeft(s);break;}
@@ -247,34 +282,38 @@ void CompileProgram(Program *p, State *s){
         case '.': {StateOut(s);break;}
         case ',': {StateRead(s);break;}
         case '[': {
-          stack[++sp] = index;
           if (StateZero(s)) {
             unsigned depth = 1;
-            for (unsigned j = index+1; j < p->i_count; j++){
-              if (depth == 0) {index = j;break;}
+            unsigned j = index + 1;
+            for (; j < p->i_count && depth != 0; j++){
               if (p->instruction[j].kind == INST_CHAR){
                 if (p->instruction[j].as.instruction == '[') depth++;
                 if (p->instruction[j].as.instruction == ']') depth--;
               }
             }
-            if (depth != 0) {printf("Error, loop has no matching \n"); exit(1);}
-            else index++;
-            break;
+            if (depth != 0) {printf("Error: loop has no matching ]\n"); exit(1);}
+            index = j - 1;
+          } else {
+            if (sp >= STACK_SIZE) { printf("Error: stack overflow\n"); exit(1); }
+            stack[sp++] = index;
           }
-          else break;
+          break;
         }
         case ']': {
-          if (StateZero(s)) {sp--;break;}
-          else index = stack[sp];
+          if (sp == 0) { printf("Error: unmatched ]\n"); exit(1); }
+          if (StateZero(s)) {
+            sp--;
+          } else {
+            index = stack[sp - 1];
+          }
           break;
         }
       }
     } else {
-      ;
+      ExecuteMacro(p, s, p->instruction[index].as.macro);
     }
   }
 }
-
 void FreeProgram(Program *p) {
   if (!p) return;
   for (size_t i = 0; i < p->i_count; i++) {
@@ -294,22 +333,46 @@ void FreeProgram(Program *p) {
   }
   free(p->macro);
   p->macro = NULL;
-
   if (p->name) {
     free(p->name);
     p->name = NULL;
   }
 }
 
+void CPrologue(){
+  fprintf(COUT, "#include<stdio.h>\n");
+  fprintf(COUT, "#include<string.h>\n");
+  fprintf(COUT, "#include<stdlib.h>\n");
+  fprintf(COUT, "#define R (p++); (p%%=%d);\n", MAXSIZE);
+  fprintf(COUT, "#define L (p+=%d); (p%%=%d);\n", MAXSIZE-1, MAXSIZE);
+  fprintf(COUT, "#define I (b[p]++);\n");
+  fprintf(COUT, "#define D (b[p]--);\n");
+  fprintf(COUT, "#define T (b[p] = getchar());\n");
+  fprintf(COUT, "#define O (putchar(b[p] %% 256));\n");
+  fprintf(COUT, "int main() {\n");
+  fprintf(COUT, "int p=0;");
+  fprintf(COUT, "int b[%d];\n", MAXSIZE);
+  fprintf(COUT, "memset(b, 0, sizeof(b));\n");
+}
+
+void CEpilogue(){
+  fprintf(COUT, "}");
+}
 
 int main(int argc, char **argv) {
-  if (argc == 1) return 0;
+  if (argc == 1) return 1;
+  if (argc == 2 && C) return 1;
+  COUT = fopen(argv[2], "w");
+  if(!COUT) return 1;
+  if (C) CPrologue();
   Program prog = {0};
   char *code = NULL;
   ParseFile(argv[1], &code);
   ParseCode(&prog, code);
   State s = {0};
   CompileProgram(&prog, &s);
+  if (C) CEpilogue();
+  fclose(COUT);
   free(code);
   FreeProgram(&prog);
   return 0;
