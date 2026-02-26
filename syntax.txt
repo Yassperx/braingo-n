@@ -7,6 +7,8 @@ Keywords
 . : print the current byte as char
 [ : if the current byte is zero jump it forward to the command after the matching ] command
 ] : if the current byte is not zero jump it back to the command after the matching [ command
+; : Read 64 bit number
+% : Print 64 bit number
 @name(program) : encapsulates the code under program in macro name
 !name : pastes the code of the macro name
 #/path/file.bg : imports macros of the file /path/file.bg

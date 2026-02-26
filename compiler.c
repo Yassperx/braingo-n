@@ -19,53 +19,47 @@ typedef struct State {
 } State;
 
 void StateRight(State *s){
-  if (C) fprintf(COUT, "R ");
-  else {
-    s->p++;
-    s->p %= MAXSIZE;
-  }
+  if (C) fprintf(COUT, "  R\n");
+  s->p++;
+  s->p %= MAXSIZE;
 }
 
 void StateLeft(State *s){
-  if (C) fprintf(COUT, "L ");
-  else {
-    s->p--;
-    s->p += MAXSIZE;
-    s->p %= MAXSIZE;
-  }
+  if (C) fprintf(COUT, "  L\n");
+  s->p--;
+  s->p += MAXSIZE;
+  s->p %= MAXSIZE;
 }
 
 void StateInc(State *s){
-  if (C) fprintf(COUT, "I ");
-  else  s->b[s->p]++;
+  if (C) fprintf(COUT, "  I\n");
+  s->b[s->p]++;
 }
 
 void StateDec(State *s){
-  if (C) fprintf(COUT, "D ");
-  else s->b[s->p]--;
+  if (C) fprintf(COUT, "  D\n");
+  s->b[s->p]--;
 }
 
 void StateReadChar(State *s){
-  if (C) fprintf(COUT, "T ");
-  else s->b[s->p] = getchar();
+  if (C) fprintf(COUT, "  T\n");
+  s->b[s->p] = getchar();
 }
 
 void StateOutChar(State *s){
-  if (C) fprintf(COUT, "O ");
-  else {
-    unsigned char c = (unsigned char)(s->b[s->p] % 256);
-    putchar(c);
-  }
+  if (C) fprintf(COUT, "  O\n");
+  unsigned char c = (unsigned char)(s->b[s->p] % 256);
+  putchar(c);
 }
 
 void StateReadInt(State *s){
-  if (C) fprintf(COUT, "K ");
-  else scanf("%lld", &s->b[s->p]);
+  if (C) fprintf(COUT, "  K\n");
+  scanf("%lld", &s->b[s->p]);
 }
 
 void StateOutInt(State *s){
-  if (C) fprintf(COUT, "J ");
-  else printf("%lld", s->b[s->p]);
+  if (C) fprintf(COUT, "  J\n");
+  printf("%lld", s->b[s->p]);
 }
 
 bool StateZero(State *s){
@@ -287,7 +281,7 @@ void CompileProgram(Program *p, State *s);
 static void ExecuteMacro(Program *p, State *s, const char *name) {
   Program *cur = p;
   while (cur != NULL) {
-    for (size_t m = 0; m < cur->m_count; m++) {  // cur->m_count, not p->m_count
+    for (size_t m = 0; m < cur->m_count; m++) {
       if (strcmp(cur->macro[m].name, name) == 0) {
         CompileProgram(&cur->macro[m], s);
         return;
@@ -376,18 +370,20 @@ void CPrologue(){
   fprintf(COUT, "#include<stdio.h>\n");
   fprintf(COUT, "#include<string.h>\n");
   fprintf(COUT, "#include<stdlib.h>\n");
+  fprintf(COUT, "\n");
   fprintf(COUT, "#define R (p++); (p%%=%d);\n", MAXSIZE);
   fprintf(COUT, "#define L (p+=%d); (p%%=%d);\n", MAXSIZE-1, MAXSIZE);
   fprintf(COUT, "#define I (b[p]++);\n");
   fprintf(COUT, "#define D (b[p]--);\n");
   fprintf(COUT, "#define T (b[p] = getchar());\n");
   fprintf(COUT, "#define O (putchar(b[p] %% 256));\n");
-  fprintf(COUT, "#define J (printf(\"%%d\", b[p]));\n");
-  fprintf(COUT, "#define K (scanf(\"%%d\", &b[p]));\n");
+  fprintf(COUT, "#define J (printf(\"%%lld\", b[p]));\n");
+  fprintf(COUT, "#define K (scanf(\"%%lld\", &b[p]));\n");
+  fprintf(COUT, "\n");
   fprintf(COUT, "int main() {\n");
-  fprintf(COUT, "int p=0;");
-  fprintf(COUT, "int b[%d];\n", MAXSIZE);
-  fprintf(COUT, "memset(b, 0, sizeof(b));\n");
+  fprintf(COUT, "  long long p=0;");
+  fprintf(COUT, "  long long b[%d];\n", MAXSIZE);
+  fprintf(COUT, "  memset(b, 0, sizeof(b));\n");
 }
 
 void CEpilogue(){
@@ -395,7 +391,7 @@ void CEpilogue(){
 }
 
 int main(int argc, char **argv) {
-  if (argc == 1) {printf("Usage : ./compile [src] | -c [out.c]");return 1;}
+  if (argc == 1) {printf("Usage : ./compile [src] | -c [out.c]\n");return 1;}
   if (strlen(argv[1]) == 2 && argv[1][0] == '-' && argv[1][1] == 'c') C = true;
   if (C) COUT = fopen(argv[3], "w");
   if (C) if(!COUT) {printf("Can't find file for C output\n");return 1;}
@@ -405,7 +401,6 @@ int main(int argc, char **argv) {
   if (C) ParseFile(argv[2], &code);
   else ParseFile(argv[1], &code);
   ParseCode(&prog, code);
-  PrintProgramTree(&prog, 2);
   State s = {0};
   CompileProgram(&prog, &s);
   if (C) CEpilogue();
