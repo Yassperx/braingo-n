@@ -4,15 +4,16 @@
 @inc4(!inc2 !inc2)
 @inc8(!inc4 !inc4)
 @inc16(!inc8 !inc8)
-@inc32(!inc16 !inc16)
+@mod([>+>->+<[>]>[<+>-]<<[<]>-])
+@endl(!makezero !inc8 !inc2 .)
 
-!makezero
-!inc32 !inc16
-!inc4 !inc2 .
+>
+;
+>>
+!inc2
+<<
+!mod
+>>>
+%
+!endl
 
-!makezero
-!inc32 !inc16
-!inc4 !inc2 !inc1 .
-
-!makezero
-!inc8 !inc2 .

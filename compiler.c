@@ -7,10 +7,10 @@
 #include <stdbool.h>
 
 #define DEBUG 1
-#define MAXSIZE 100000
-#define STACK_SIZE 100000
+#define MAXSIZE 10000
+#define STACK_SIZE 10000
 
-int C = true;
+int C = false;
 FILE *COUT;
 
 typedef struct State {
@@ -19,41 +19,65 @@ typedef struct State {
 } State;
 
 void StateRight(State *s){
-  fprintf(COUT, "R ");
-  s->p++;
-  s->p %= MAXSIZE;
+  if (C) fprintf(COUT, "R ");
+  else {
+    s->p++;
+    s->p %= MAXSIZE;
+  }
 }
 
 void StateLeft(State *s){
-  fprintf(COUT, "L ");
-  s->p--;
-  s->p += MAXSIZE;
-  s->p %= MAXSIZE;
+  if (C) fprintf(COUT, "L ");
+  else {
+    s->p--;
+    s->p += MAXSIZE;
+    s->p %= MAXSIZE;
+  }
 }
 
 void StateInc(State *s){
-  fprintf(COUT, "I ");
-  s->b[s->p]++;
+  if (C) fprintf(COUT, "I ");
+  else  s->b[s->p]++;
 }
 
 void StateDec(State *s){
-  fprintf(COUT, "D ");
-  s->b[s->p]--;
+  if (C) fprintf(COUT, "D ");
+  else s->b[s->p]--;
 }
 
-void StateRead(State *s){
-  fprintf(COUT, "T ");
-  s->b[s->p] = getchar();
+void StateReadChar(State *s){
+  if (C) fprintf(COUT, "T ");
+  else s->b[s->p] = getchar();
 }
 
-void StateOut(State *s){
-  fprintf(COUT, "O ");
-  unsigned char c = (unsigned char)(s->b[s->p] % 256);
-  putchar(c);
+void StateOutChar(State *s){
+  if (C) fprintf(COUT, "O ");
+  else {
+    unsigned char c = (unsigned char)(s->b[s->p] % 256);
+    putchar(c);
+  }
+}
+
+void StateReadInt(State *s){
+  if (C) fprintf(COUT, "K ");
+  else scanf("%lld", &s->b[s->p]);
+}
+
+void StateOutInt(State *s){
+  if (C) fprintf(COUT, "J ");
+  else printf("%lld", s->b[s->p]);
 }
 
 bool StateZero(State *s){
   return s->b[s->p] == 0;
+}
+
+void StateDebug(State *s){
+  printf("\npointer : %d, pointer value : %lld\n", s->p, s->b[s->p]);
+  for (int t=0;t<MAXSIZE;t++){
+    printf("%lld ", s->b[t]);
+  }
+  printf("\n");
 }
 
 typedef enum InstructionKind {
@@ -136,6 +160,9 @@ void ParseCode(Program *p, char *code) {
       case ']': {p->i_count++;break;}
       case '.': {p->i_count++;break;}
       case ',': {p->i_count++;break;}
+      case ';': {p->i_count++;break;}
+      case '%': {p->i_count++;break;}
+      case ':': {p->i_count++;break;}
       case ' ': {break;}
       case '\n': {break;}
       case '\t': {break;}
@@ -244,6 +271,9 @@ void ParseCode(Program *p, char *code) {
       case ']': {p->instruction[pi] =(Instruction){0}; p->instruction[pi].kind = INST_CHAR; p->instruction[pi++].as.instruction = code[i];break;}
       case '.': {p->instruction[pi] =(Instruction){0}; p->instruction[pi].kind = INST_CHAR; p->instruction[pi++].as.instruction = code[i];break;}
       case ',': {p->instruction[pi] =(Instruction){0}; p->instruction[pi].kind = INST_CHAR; p->instruction[pi++].as.instruction = code[i];break;}
+      case ';': {p->instruction[pi] =(Instruction){0}; p->instruction[pi].kind = INST_CHAR; p->instruction[pi++].as.instruction = code[i];break;}
+      case '%': {p->instruction[pi] =(Instruction){0}; p->instruction[pi].kind = INST_CHAR; p->instruction[pi++].as.instruction = code[i];break;}
+      case ':': {p->instruction[pi] =(Instruction){0}; p->instruction[pi].kind = INST_CHAR; p->instruction[pi++].as.instruction = code[i];break;}
       case ' ': {break;}
       case '\n': {break;}
       case '\t': {break;}
@@ -279,8 +309,11 @@ void CompileProgram(Program *p, State *s){
         case '>': {StateRight(s);break;}
         case '+': {StateInc(s);break;}
         case '-': {StateDec(s);break;}
-        case '.': {StateOut(s);break;}
-        case ',': {StateRead(s);break;}
+        case '.': {StateOutChar(s);break;}
+        case ',': {StateReadChar(s);break;}
+        case '%': {StateOutInt(s);break;}
+        case ';': {StateReadInt(s);break;}
+        case ':': {StateDebug(s);break;}
         case '[': {
           if (StateZero(s)) {
             unsigned depth = 1;
@@ -349,6 +382,8 @@ void CPrologue(){
   fprintf(COUT, "#define D (b[p]--);\n");
   fprintf(COUT, "#define T (b[p] = getchar());\n");
   fprintf(COUT, "#define O (putchar(b[p] %% 256));\n");
+  fprintf(COUT, "#define J (printf(\"%%d\", b[p]));\n");
+  fprintf(COUT, "#define K (scanf(\"%%d\", &b[p]));\n");
   fprintf(COUT, "int main() {\n");
   fprintf(COUT, "int p=0;");
   fprintf(COUT, "int b[%d];\n", MAXSIZE);
@@ -360,19 +395,21 @@ void CEpilogue(){
 }
 
 int main(int argc, char **argv) {
-  if (argc == 1) return 1;
-  if (argc == 2 && C) return 1;
-  COUT = fopen(argv[2], "w");
-  if(!COUT) return 1;
+  if (argc == 1) {printf("Usage : ./compile [src] | -c [out.c]");return 1;}
+  if (strlen(argv[1]) == 2 && argv[1][0] == '-' && argv[1][1] == 'c') C = true;
+  if (C) COUT = fopen(argv[3], "w");
+  if (C) if(!COUT) {printf("Can't find file for C output\n");return 1;}
   if (C) CPrologue();
   Program prog = {0};
   char *code = NULL;
-  ParseFile(argv[1], &code);
+  if (C) ParseFile(argv[2], &code);
+  else ParseFile(argv[1], &code);
   ParseCode(&prog, code);
+  PrintProgramTree(&prog, 2);
   State s = {0};
   CompileProgram(&prog, &s);
   if (C) CEpilogue();
-  fclose(COUT);
+  if (C) fclose(COUT);
   free(code);
   FreeProgram(&prog);
   return 0;
