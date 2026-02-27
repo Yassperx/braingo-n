@@ -7,8 +7,8 @@
 #include <stdbool.h>
 
 #define DEBUG 1
-#define MAXSIZE 10000
-#define STACK_SIZE 10000
+#define MAXSIZE 10
+#define STACK_SIZE 100
 
 int C = false;
 FILE *COUT;
@@ -19,46 +19,38 @@ typedef struct State {
 } State;
 
 void StateRight(State *s){
-  if (C) fprintf(COUT, "  R\n");
   s->p++;
   s->p %= MAXSIZE;
 }
 
 void StateLeft(State *s){
-  if (C) fprintf(COUT, "  L\n");
   s->p--;
   s->p += MAXSIZE;
   s->p %= MAXSIZE;
 }
 
 void StateInc(State *s){
-  if (C) fprintf(COUT, "  I\n");
   s->b[s->p]++;
 }
 
 void StateDec(State *s){
-  if (C) fprintf(COUT, "  D\n");
   s->b[s->p]--;
 }
 
 void StateReadChar(State *s){
-  if (C) fprintf(COUT, "  T\n");
   s->b[s->p] = getchar();
 }
 
 void StateOutChar(State *s){
-  if (C) fprintf(COUT, "  O\n");
   unsigned char c = (unsigned char)(s->b[s->p] % 256);
   putchar(c);
 }
 
 void StateReadInt(State *s){
-  if (C) fprintf(COUT, "  K\n");
   scanf("%lld", &s->b[s->p]);
 }
 
 void StateOutInt(State *s){
-  if (C) fprintf(COUT, "  J\n");
   printf("%lld", s->b[s->p]);
 }
 
@@ -276,6 +268,9 @@ void ParseCode(Program *p, char *code) {
   }
 }
 
+unsigned sp;
+unsigned stack[STACK_SIZE];
+
 void CompileProgram(Program *p, State *s);
 
 static void ExecuteMacro(Program *p, State *s, const char *name) {
@@ -294,8 +289,6 @@ static void ExecuteMacro(Program *p, State *s, const char *name) {
 }
 
 void CompileProgram(Program *p, State *s){
-  unsigned sp = 0;
-  unsigned stack[STACK_SIZE];
   for (unsigned index = 0; index < p->i_count; index++){
     if (p->instruction[index].kind == INST_CHAR){
       switch(p->instruction[index].as.instruction){
@@ -366,6 +359,45 @@ void FreeProgram(Program *p) {
   }
 }
 
+void EmitProgram(Program *p);
+
+static void EmitMacro(Program *p, const char *name) {
+  Program *cur = p;
+  while (cur != NULL) {
+    for (size_t m = 0; m < cur->m_count; m++) {
+      if (strcmp(cur->macro[m].name, name) == 0) {
+        EmitProgram(&cur->macro[m]);
+        return;
+      }
+    }
+    cur = cur->parent;
+  }
+  printf("Compile error: macro '%s' not found\n", name);
+  exit(1);
+}
+
+void EmitProgram(Program *p) {
+  for (unsigned index = 0; index < p->i_count; index++) {
+    if (p->instruction[index].kind == INST_CHAR) {
+      switch (p->instruction[index].as.instruction) {
+        case '<': fprintf(COUT, "  L\n"); break;
+        case '>': fprintf(COUT, "  R\n"); break;
+        case '+': fprintf(COUT, "  I\n"); break;
+        case '-': fprintf(COUT, "  D\n"); break;
+        case '.': fprintf(COUT, "  O\n"); break;
+        case ',': fprintf(COUT, "  T\n"); break;
+        case '%': fprintf(COUT, "  J\n"); break;
+        case ';': fprintf(COUT, "  K\n"); break;
+        case ':': fprintf(COUT, "  /* debug omitted */\n"); break;
+        case '[': fprintf(COUT, "  while(b[p]){\n"); break;
+        case ']': fprintf(COUT, "  }\n"); break;
+      }
+    } else {
+      EmitMacro(p, p->instruction[index].as.macro);
+    }
+  }
+}
+
 void CPrologue(){
   fprintf(COUT, "#include<stdio.h>\n");
   fprintf(COUT, "#include<string.h>\n");
@@ -395,16 +427,22 @@ int main(int argc, char **argv) {
   if (strlen(argv[1]) == 2 && argv[1][0] == '-' && argv[1][1] == 'c') C = true;
   if (C) COUT = fopen(argv[3], "w");
   if (C) if(!COUT) {printf("Can't find file for C output\n");return 1;}
-  if (C) CPrologue();
   Program prog = {0};
   char *code = NULL;
   if (C) ParseFile(argv[2], &code);
   else ParseFile(argv[1], &code);
   ParseCode(&prog, code);
   State s = {0};
-  CompileProgram(&prog, &s);
-  if (C) CEpilogue();
-  if (C) fclose(COUT);
+  if (C) {
+    CPrologue();
+    EmitProgram(&prog);
+    CEpilogue();
+    fclose(COUT);
+  } else {
+    sp = 0;
+    memset(stack, 0, sizeof(stack));
+    CompileProgram(&prog, &s);
+  }
   free(code);
   FreeProgram(&prog);
   return 0;

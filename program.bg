@@ -1,19 +1,49 @@
 @makezero([-])
+@dec1(+)
+@dec2(!dec1 !dec1)
 @inc1(+)
 @inc2(!inc1 !inc1)
 @inc4(!inc2 !inc2)
 @inc8(!inc4 !inc4)
 @inc16(!inc8 !inc8)
-@mod([>+>->+<[>]>[<+>-]<<[<]>-])
-@endl(!makezero !inc8 !inc2 .)
+@inc32(!inc16 !inc16)
+@inc64(!inc32 !inc32)
+@set1(!makezero !inc1)
+@copy([<+<+>>-]<<[>>+<<-])
+@mod2( >> !makezero !inc2 << [>+>->+<[>]>[<+>-]<<[<]>-] >)
 
->
-;
->>
-!inc2
-<<
-!mod
->>>
-%
-!endl
+@printYES(
+  'Y'  !makezero !inc64 !inc16 !inc8 !inc1 .
+  'E'  !makezero !inc64 !inc4 !inc1 .
+  'S'  !makezero !inc64 !inc16 !inc2 !inc1 .
+  '\n' !makezero !inc8 !inc2 .
+  !makezero
+)
+@printNO(
+  'N'  !makezero !inc64 !inc8 !inc4 !inc2 .
+  'O'  !makezero !inc64 !inc8 !inc4 !inc2 !inc1 .
+  '\n' !makezero !inc8 !inc2 .
+  !makezero
+)
+
+Read the integer and copy it
+> ; !copy >>>> !copy >> !mod2 >>
+
+> !set1 > !makezero << 
+[ 
+  !printNO
+  !makezero >-<
+] else > [
+  <<<<<<<
+  --
+  > !set1 > !makezero << 
+  if [
+    !printYES
+    !makezero >-<
+  ] else > [
+    !printNO
+    !makezero
+  ]
+  !makezero
+]
 
